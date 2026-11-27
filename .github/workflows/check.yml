@@ -32,6 +32,11 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/check.yml
       - name: Install Playwright (uses the runner's Chrome)
         run: pip install --quiet playwright==1.49.1
       - name: Check availability
