@@ -2,7 +2,7 @@ name: Sagrada Família ticket check
 
 on:
   schedule:
-    - cron: "3-59/10 * * * *"   # every 10 min (GitHub often starts these late)
+    - cron: "1-59/5 * * * *"    # every 5 min, GitHub's minimum (runs often start late)
     - cron: "7 8 * * *"         # daily "still running" push, ~09:07 Barcelona
   workflow_dispatch:
     inputs:

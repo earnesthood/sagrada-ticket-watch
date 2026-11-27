@@ -28,6 +28,7 @@ import datetime as dt
 import json
 import os
 import sys
+import time
 import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -132,7 +133,9 @@ def main():
     except Exception as e:  # noqa: BLE001
         token, errors = None, [f"token: {e}"]
 
-    for product in PRODUCTS if token else []:
+    for i, product in enumerate(PRODUCTS if token else []):
+        if i:
+            time.sleep(1)  # space the calls out instead of sending a burst
         try:
             cal = month_availability(token, product)
         except Exception as e:  # noqa: BLE001

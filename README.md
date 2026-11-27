@@ -1,11 +1,13 @@
 # Sagrada Família ticket watch (26–28 Dec 2026)
 
-A GitHub Actions job runs `check.py` every 10 minutes. It reads the same
+A GitHub Actions job runs `check.py` every 5 minutes (GitHub's minimum). It reads the same
 month calendar the official ticket page loads (no reCAPTCHA) for the 4 official
 packages and sends an urgent ntfy push when a watched day opens. Tapping the
 push opens that package's booking page. Buying is done by hand.
 
-Each check makes 5 small requests: 1 visitor token and 4 calendars.
+Each check makes 5 small requests: 1 visitor token and 4 calendars, spaced
+1 second apart. That's about 1,400 small requests a day, less than one person
+clicking through the booking page a few times.
 
 ## What it can and can't see
 
