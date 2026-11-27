@@ -17,8 +17,14 @@ Each check makes 5 small requests: 1 visitor token and 4 calendars.
 | Guided tour (30 €) | ✅ | ❌ | ❌ |
 
 ❌: the calendar marks these days "available" even though every time slot is
-sold out (checked in the browser on 27 Nov). Time-slot data sits behind
-reCAPTCHA, so a script can't verify those days.
+sold out (checked in the browser on 27 Nov). The calendar shows whether a day
+isn't sold out, not how many seats are left. Seats per time slot come only from
+the list the page loads after you pick a date. For these two packages the site
+asks for that list only with a reCAPTCHA check (`needsCaptcha: true`). The
+site's firewall also returns 403 to headless browsers, so a server can't load
+the page to read it either. These days are logged as "not verifiable" instead
+of guessed. Guide + towers has `needsCaptcha: false` and its own venue (1783),
+and its calendar matches the browser.
 
 Other limits:
 - An alert means the day has at least one free ticket, not 8.
