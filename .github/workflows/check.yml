@@ -10,6 +10,14 @@ on:
         description: "Send a test push instead of checking"
         type: boolean
         default: false
+      dry_run:
+        description: "Check, but print alerts instead of pushing them"
+        type: boolean
+        default: false
+      pretend_day:
+        description: "Also watch this December day (e.g. 3) to test the full path"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -21,17 +29,24 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
+      - name: Install Playwright (uses the runner's Chrome)
+        run: pip install --quiet playwright==1.49.1
       - name: Check availability
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           HEARTBEAT: ${{ github.event.schedule == '7 8 * * *' }}
           TEST_PUSH: ${{ inputs.test_push }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          PRETEND_DAY: ${{ inputs.pretend_day }}
         run: |
           if [ "$TEST_PUSH" = "true" ]; then
             python3 check.py --test-push
-          else
-            python3 check.py
+            exit
           fi
+          args=()
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          [ -n "$PRETEND_DAY" ] && args+=(--pretend-day "$PRETEND_DAY")
+          python3 check.py "${args[@]}"
