@@ -131,9 +131,13 @@ def browser_slots(jobs):
         for product, day in jobs:
             date = f"{YEAR}-{MONTH:02d}-{day:02d}"
             page = ctx.new_page()
-            seen = []
+            seen, consoles = [], []
             page.on("request", lambda req: "/events/available" in req.url and seen.append(
                 req.url.split("recaptcha=")[0] + "..."))
+            page.on("console", lambda m: m.type in ("error", "warning") and consoles.append(
+                f"{m.type}: {m.text[:160]}"))
+            page.on("response", lambda r: r.status >= 400 and "clorian" in r.url
+                    and consoles.append(f"HTTP {r.status} {r.url.split('?')[0]}"))
             try:
                 page.goto(product.link, wait_until="domcontentloaded", timeout=45000)
                 label = f", {day} {dt.date(YEAR, MONTH, day):%B} {YEAR}"
@@ -177,10 +181,27 @@ def browser_slots(jobs):
                 extra = f" (slot requests seen: {seen})" if seen else ""
                 results[(product.pid, day)] = RuntimeError(f"{type(e).__name__}: "
                                                            f"{str(e)[:200]}{extra}")
+                debug_page(page, f"{product.pid}-{day}", consoles)
             finally:
                 page.close()
         browser.close()
     return results
+
+
+def debug_page(page, tag, consoles):
+    """Print what the browser saw and save a screenshot under debug/."""
+    try:
+        os.makedirs("debug", exist_ok=True)
+        page.screenshot(path=f"debug/{tag}.png", full_page=True)
+        text = page.evaluate("document.body ? document.body.innerText : ''")[:600]
+        labels = page.evaluate(
+            "[...document.querySelectorAll('[aria-label]')].map(b=>b.getAttribute('aria-label'))"
+            ".slice(0,12)")
+        print(f"  debug {tag}: url={page.url} title={page.title()!r}\n"
+              f"    text={' '.join(text.split())[:500]!r}\n    aria={labels}\n"
+              f"    console/http={consoles[:12]}")
+    except Exception as e:  # noqa: BLE001
+        print(f"  debug {tag}: failed: {e}")
 
 
 def push(topic, title, message, priority="default", tags="", click=None, dry=False):

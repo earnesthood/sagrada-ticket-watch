@@ -54,4 +54,12 @@ jobs:
           args=()
           [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
           [ -n "$PRETEND_DAY" ] && args+=(--pretend-day "$PRETEND_DAY")
-          python3 check.py "${args[@]}"
+          python3 -u check.py "${args[@]}"
+      - name: Keep screenshots of failed browser checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-${{ github.run_id }}
+          path: debug/
+          if-no-files-found: ignore
+          retention-days: 3
