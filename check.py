@@ -103,7 +103,7 @@ def month_availability(token, product):
     return data
 
 
-def browser_slots(jobs):
+def browser_slots(jobs, block=True):
     """jobs: list of (product, day). Returns {(pid, day): slots list or Exception}.
 
     Each slot is (HH:MM, seats_left). Opens the official page per job,
@@ -126,7 +126,8 @@ def browser_slots(jobs):
                     or any(host == h or host.endswith("." + h) for h in BLOCK_HOSTS)):
                 return r.abort()
             return r.continue_()
-        ctx.route("**/*", route)
+        if block:
+            ctx.route("**/*", route)
 
         for product, day in jobs:
             date = f"{YEAR}-{MONTH:02d}-{day:02d}"
@@ -135,9 +136,11 @@ def browser_slots(jobs):
             page.on("request", lambda req: "/events/available" in req.url and seen.append(
                 req.url.split("recaptcha=")[0] + "..."))
             page.on("console", lambda m: m.type in ("error", "warning") and consoles.append(
-                f"{m.type}: {m.text[:160]}"))
-            page.on("response", lambda r: r.status >= 400 and "clorian" in r.url
-                    and consoles.append(f"HTTP {r.status} {r.url.split('?')[0]}"))
+                f"{m.type}: {m.text[:400]}"))
+            page.on("response", lambda r: "services.clorian" in r.url and consoles.append(
+                f"HTTP {r.status} {r.request.method} {r.url.split('?')[0]}"))
+            page.on("requestfailed", lambda r: consoles.append(
+                f"FAILED {r.method} {r.url.split('?')[0][:90]} {r.failure}"))
             try:
                 page.goto(product.link, wait_until="domcontentloaded", timeout=45000)
                 label = f", {day} {dt.date(YEAR, MONTH, day):%B} {YEAR}"
@@ -199,7 +202,7 @@ def debug_page(page, tag, consoles):
             ".slice(0,12)")
         print(f"  debug {tag}: url={page.url} title={page.title()!r}\n"
               f"    text={' '.join(text.split())[:500]!r}\n    aria={labels}\n"
-              f"    console/http={consoles[:12]}")
+              f"    console/http={consoles[:25]}")
     except Exception as e:  # noqa: BLE001
         print(f"  debug {tag}: failed: {e}")
 
@@ -226,6 +229,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--test-push", action="store_true")
     ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--no-block", action="store_true",
+                    help="don't skip images/trackers in the browser step")
     ap.add_argument("--pretend-day", type=int, action="append", default=[])
     args = ap.parse_args()
     topic = os.environ.get("NTFY_TOPIC", "").strip()
@@ -275,7 +280,7 @@ def main():
         slot_errors = [f"{p.name} {d} Dec: not verified (--no-browser)" for p, d in to_verify]
     elif to_verify:
         try:
-            res = browser_slots(to_verify)
+            res = browser_slots(to_verify, block=not args.no_block)
         except Exception as e:  # noqa: BLE001
             res = {(p.pid, d): e for p, d in to_verify}
         for product, d in to_verify:

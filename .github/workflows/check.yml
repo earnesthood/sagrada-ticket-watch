@@ -18,6 +18,10 @@ on:
         description: "Also watch this December day (e.g. 3) to test the full path"
         type: string
         default: ""
+      extra_args:
+        description: "Extra check.py flags, for debugging (e.g. --no-block)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -46,6 +50,7 @@ jobs:
           TEST_PUSH: ${{ inputs.test_push }}
           DRY_RUN: ${{ inputs.dry_run }}
           PRETEND_DAY: ${{ inputs.pretend_day }}
+          EXTRA_ARGS: ${{ inputs.extra_args }}
         run: |
           if [ "$TEST_PUSH" = "true" ]; then
             python3 check.py --test-push
@@ -54,6 +59,8 @@ jobs:
           args=()
           [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
           [ -n "$PRETEND_DAY" ] && args+=(--pretend-day "$PRETEND_DAY")
+          case "$EXTRA_ARGS" in ""|--no-block|--no-browser) ;; *) echo "bad extra_args"; exit 2;; esac
+          [ -n "$EXTRA_ARGS" ] && args+=("$EXTRA_ARGS")
           python3 -u check.py "${args[@]}"
       - name: Keep screenshots of failed browser checks
         if: always()
